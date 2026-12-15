@@ -266,7 +266,10 @@ export default function ProfilScreen() {
           <Text style={s.navIkon}>🏠</Text>
           <Text style={s.navTeks}>Beranda</Text>
         </Pressable>
-        <Pressable style={s.navItem} onPress={() => router.push("/" as never)}>
+        <Pressable
+          style={s.navItem}
+          onPress={() => router.push("/jelajah" as never)}
+        >
           <Text style={s.navIkon}>🧭</Text>
           <Text style={s.navTeks}>Jelajah</Text>
         </Pressable>

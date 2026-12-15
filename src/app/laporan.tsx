@@ -285,7 +285,7 @@ export default function LaporanScreen() {
           <Text style={s.navIkon}>🏠</Text>
           <Text style={s.navTeks}>Beranda</Text>
         </Pressable>
-        <Pressable style={s.navItem} onPress={() => router.push("/")}>
+        <Pressable style={s.navItem} onPress={() => router.push("/jelajah")}>
           <Text style={s.navIkon}>🧭</Text>
           <Text style={s.navTeks}>Jelajah</Text>
         </Pressable>

@@ -174,7 +174,7 @@ export default function Index() {
             </View>
 
             <Text style={s.judulDaftar}>
-              Jelajahi Gedung ({dataTersaring.length})
+              Info Gedung Kampus ({dataTersaring.length})
             </Text>
 
             {memuat && (
@@ -228,7 +228,10 @@ export default function Index() {
           </Text>
         </Pressable>
 
-        <Pressable style={s.navItem}>
+        <Pressable
+          style={s.navItem}
+          onPress={() => router.push("/jelajah")}
+        >
           <Text style={s.navIkon}>🧭</Text>
           <Text style={s.navTeks}>Jelajah</Text>
         </Pressable>
