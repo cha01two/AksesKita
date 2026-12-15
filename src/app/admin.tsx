@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -69,11 +70,17 @@ const ambilSemuaData = async () => {
 export default function AdminScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
 
-  const [tabAktif, setTabAktif] = useState<"gedung" | "laporan">("gedung");
+  const [tabAktif, setTabAktif] = useState<
+    "gedung" | "laporan" | "profil"
+  >("gedung");
   const [daftarGedung, setDaftarGedung] = useState<Gedung[]>([]);
   const [daftarLaporan, setDaftarLaporan] = useState<Laporan[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [pesan, setPesan] = useState("");
+
+  const [namaAdmin, setNamaAdmin] = useState("Admin Sarpras");
+  const [emailAdmin, setEmailAdmin] = useState("admin@akseskita.ac.id");
+  const [teksBesar, setTeksBesar] = useState(false);
 
   const [cariGedung, setCariGedung] = useState("");
   const [filterStatusGedung, setFilterStatusGedung] = useState("Semua");
@@ -147,6 +154,21 @@ export default function AdminScreen() {
       aktif = false;
     };
   }, [terapkanHasil]);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        setEmailAdmin(data.user.email || "admin@akseskita.ac.id");
+        const metaNama = data.user.user_metadata?.nama_lengkap;
+        if (metaNama) setNamaAdmin(metaNama);
+      }
+    });
+  }, []);
+
+  const pindahTab = (tab: "gedung" | "laporan" | "profil") => {
+    setTabAktif(tab);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
 
   const resetForm = () => {
     setEditId(null);
@@ -331,6 +353,13 @@ export default function AdminScreen() {
     pesan.startsWith("Terjadi") ||
     pesan.includes("wajib");
 
+  const inisialAdmin = namaAdmin
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase();
+
   const gayaBadgeGedung = (
     statusGedung: string,
   ): { wadah: ViewStyle; teks: TextStyle } => {
@@ -378,7 +407,96 @@ export default function AdminScreen() {
           </Pressable>
         </View>
 
-        <Text style={s.sapaan}>Halo, Admin Sarpras 👋</Text>
+        {tabAktif === "profil" ? (
+          <View>
+            <Text style={s.judulHalaman}>Profil Admin</Text>
+
+            <View style={s.kartuProfil}>
+              <View style={s.barisProfil}>
+                <View style={s.avatar}>
+                  <Text style={s.teksAvatar}>{inisialAdmin || "AK"}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[s.namaProfil, teksBesar && { fontSize: 21 }]}
+                  >
+                    {namaAdmin}
+                  </Text>
+                  <Text
+                    style={[s.emailProfil, teksBesar && { fontSize: 15 }]}
+                  >
+                    {emailAdmin}
+                  </Text>
+                  <View style={s.badgeVerif}>
+                    <Text style={s.teksVerif}>✓ Admin Sarpras</Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={s.kotakInfo}>
+                <Text style={s.teksInfo}>
+                  🛡️ Akses Admin: Kelola data gedung dan verifikasi laporan
+                  mahasiswa. Keluar dari akun setelah selesai menggunakan
+                  perangkat bersama.
+                </Text>
+              </View>
+            </View>
+
+            <View style={s.kartuSetelan}>
+              <View style={s.barisAntara}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.judulProfilKartu}>Tt Teks Ramah Baca</Text>
+                  <Text style={s.subInfoSetelan}>
+                    Perbesar ukuran font tampilan secara langsung
+                  </Text>
+                </View>
+                <Switch
+                  value={teksBesar}
+                  onValueChange={setTeksBesar}
+                  trackColor={{ true: "#006160", false: "#CBDCDC" }}
+                />
+              </View>
+            </View>
+
+            <Text style={s.subJudulSection}>LAYANAN & PENGATURAN</Text>
+
+            <View style={s.kartuMenu}>
+              <Pressable
+                style={s.itemMenu}
+                onPress={() => pindahTab("gedung")}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={s.judulMenu}>🏛️ Kelola Data Gedung</Text>
+                  <Text style={s.subInfoSetelan}>
+                    Tambah, ubah, atau hapus informasi gedung
+                  </Text>
+                </View>
+                <Text style={s.panah}>›</Text>
+              </Pressable>
+
+              <View style={s.garisMenu} />
+
+              <Pressable
+                style={s.itemMenu}
+                onPress={() => pindahTab("laporan")}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={s.judulMenu}>📋 Verifikasi Laporan</Text>
+                  <Text style={s.subInfoSetelan}>
+                    Tinjau dan ubah status laporan mahasiswa
+                  </Text>
+                </View>
+                <Text style={s.panah}>›</Text>
+              </Pressable>
+            </View>
+
+            <Pressable style={s.tombolLogout} onPress={konfirmasiKeluar}>
+              <Text style={s.teksLogout}>🚪 Keluar dari Akun</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+        <Text style={s.sapaan}>Halo, {namaAdmin} 👋</Text>
         <Text style={s.subSapaan}>
           Kelola informasi gedung dan verifikasi laporan kondisi fasilitas
           kampus.
@@ -465,7 +583,7 @@ export default function AdminScreen() {
         <View style={s.barisTab}>
           <Pressable
             style={[s.tab, tabAktif === "gedung" && s.tabAktif]}
-            onPress={() => setTabAktif("gedung")}
+            onPress={() => pindahTab("gedung")}
           >
             <Text
               style={[s.teksTab, tabAktif === "gedung" && s.teksTabAktif]}
@@ -476,7 +594,7 @@ export default function AdminScreen() {
 
           <Pressable
             style={[s.tab, tabAktif === "laporan" && s.tabAktif]}
-            onPress={() => setTabAktif("laporan")}
+            onPress={() => pindahTab("laporan")}
           >
             <Text
               style={[s.teksTab, tabAktif === "laporan" && s.teksTabAktif]}
@@ -773,10 +891,12 @@ export default function AdminScreen() {
             })}
           </View>
         )}
+          </>
+        )}
       </ScrollView>
 
       <View style={s.bottomNav}>
-        <Pressable style={s.navItem} onPress={() => setTabAktif("gedung")}>
+        <Pressable style={s.navItem} onPress={() => pindahTab("gedung")}>
           <Text
             style={[s.navIkon, tabAktif === "gedung" && s.navAktif]}
           >
@@ -792,7 +912,7 @@ export default function AdminScreen() {
           </Text>
         </Pressable>
 
-        <Pressable style={s.navItem} onPress={() => setTabAktif("laporan")}>
+        <Pressable style={s.navItem} onPress={() => pindahTab("laporan")}>
           <Text
             style={[s.navIkon, tabAktif === "laporan" && s.navAktif]}
           >
@@ -808,9 +928,20 @@ export default function AdminScreen() {
           </Text>
         </Pressable>
 
-        <Pressable style={s.navItem} onPress={konfirmasiKeluar}>
-          <Text style={s.navIkon}>🚪</Text>
-          <Text style={s.navTeks}>Keluar</Text>
+        <Pressable style={s.navItem} onPress={() => pindahTab("profil")}>
+          <Text
+            style={[s.navIkon, tabAktif === "profil" && s.navAktif]}
+          >
+            👤
+          </Text>
+          <Text
+            style={[
+              s.navTeks,
+              tabAktif === "profil" && s.navTeksAktif,
+            ]}
+          >
+            Profil
+          </Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -1148,6 +1279,88 @@ const s = StyleSheet.create({
     borderRadius: 8,
   },
   teksTombolKecil: { color: "#FFFFFF", fontWeight: "bold", fontSize: 12 },
+
+  judulHalaman: { fontSize: 20, fontWeight: "bold", color: "#0F2929" },
+  kartuProfil: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 16,
+    marginTop: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#DCE8E8",
+  },
+  barisProfil: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginBottom: 12,
+  },
+  avatar: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: "#006160",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  teksAvatar: { color: "#FFFFFF", fontSize: 18, fontWeight: "bold" },
+  namaProfil: { fontSize: 18, fontWeight: "bold", color: "#0F2929" },
+  emailProfil: { fontSize: 13, color: "#5C7373", marginVertical: 2 },
+  badgeVerif: {
+    alignSelf: "flex-start",
+    backgroundColor: "#D1FAE5",
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    marginTop: 4,
+  },
+  teksVerif: { fontSize: 11, color: "#065F46", fontWeight: "bold" },
+  kotakInfo: { backgroundColor: "#F0F7F7", padding: 10, borderRadius: 8 },
+  teksInfo: { fontSize: 12, color: "#334E4E", lineHeight: 17 },
+  kartuSetelan: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#DCE8E8",
+  },
+  judulProfilKartu: { fontSize: 15, fontWeight: "bold", color: "#0F2929" },
+  subInfoSetelan: { fontSize: 12, color: "#5C7373", marginTop: 2 },
+  subJudulSection: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: "#5C7373",
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  kartuMenu: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#DCE8E8",
+    marginBottom: 16,
+  },
+  itemMenu: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+  },
+  judulMenu: { fontSize: 15, fontWeight: "bold", color: "#0F2929" },
+  panah: { fontSize: 20, color: "#006160", fontWeight: "bold" },
+  garisMenu: { height: 1, backgroundColor: "#E6F0F0", marginHorizontal: 16 },
+  tombolLogout: {
+    backgroundColor: "#FEE2E2",
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#FCA5A5",
+    marginBottom: 24,
+  },
+  teksLogout: { color: "#991B1B", fontWeight: "bold", fontSize: 14 },
 
   bottomNav: {
     flexDirection: "row",
